@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flexible Job Shop Scheduler & MCDM Simulator</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div>
+            <h1>⚙️ Flexible Job Shop Scheduler</h1>
+            <div class="subtitle">Multi-Criteria Decision Making (MCDM) & Discrete Event Simulation Platform</div>
+        </div>
+        <div style="display: flex; gap: 16px; align-items: center;">
+            <div style="display: flex; gap: 8px;">
+                <button id="reset-btn" class="btn btn-secondary" style="padding: 8px 16px; font-size: 0.85rem;">🔄 Reset Default (3x3)</button>
+                <button id="erase-btn" class="btn btn-danger" style="padding: 8px 16px; font-size: 0.85rem; background: rgba(239, 68, 68, 0.15); color: #b91c1c; border: 1px solid rgba(239, 68, 68, 0.3); box-shadow: none;">🗑️ Erase All</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Stepper Bar -->
+    <nav class="glass-card" style="padding: 8px; margin-bottom: 24px; display: flex; gap: 12px; border-radius: var(--radius-md);">
+        <button class="nav-step-btn active" data-section="section-setup" style="flex: 1; padding: 12px; font-family: var(--font-heading); font-weight: 600; cursor: pointer; border-radius: var(--radius-sm); border: none; transition: var(--transition); background: rgba(2, 132, 199, 0.1); color: var(--primary); border: 1px solid rgba(2, 132, 199, 0.25);">
+            1. ⚙️ Setup & Scheduling Rules
+        </button>
+        <button class="nav-step-btn" data-section="section-machines" style="flex: 1; padding: 12px; font-family: var(--font-heading); font-weight: 600; cursor: pointer; border-radius: var(--radius-sm); border: none; transition: var(--transition); background: none; color: var(--text-secondary);">
+            2. 🖥️ Machine Builder
+        </button>
+        <button class="nav-step-btn" data-section="section-jobs" style="flex: 1; padding: 12px; font-family: var(--font-heading); font-weight: 600; cursor: pointer; border-radius: var(--radius-sm); border: none; transition: var(--transition); background: none; color: var(--text-secondary);">
+            3. 📦 Job Sequence Builder
+        </button>
+        <button class="nav-step-btn" id="nav-btn-outputs" data-section="section-outputs" style="flex: 1; padding: 12px; font-family: var(--font-heading); font-weight: 600; cursor: pointer; border-radius: var(--radius-sm); border: none; transition: var(--transition); background: none; color: var(--text-secondary);">
+            4. 📊 Output Dashboard
+        </button>
+        <button class="nav-step-btn" data-section="section-guide" style="flex: 1; padding: 12px; font-family: var(--font-heading); font-weight: 600; cursor: pointer; border-radius: var(--radius-sm); border: none; transition: var(--transition); background: none; color: var(--text-secondary);">
+            5. 📖 How-to Guide
+        </button>
+    </nav>
+
+    <div class="app-container">
+        
+        <!-- SECTION 1: SETUP & RULES -->
+        <div id="section-setup" class="section-view" style="display: block; width: 100%;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+                
+                <!-- Shop Details -->
+                <div class="glass-card">
+                    <h2 style="border-left: 4px solid var(--primary); padding-left: 12px; font-family: var(--font-heading); font-size: 1.3rem; margin-bottom: 20px;">⏱️ Simulation Parameters</h2>
+                    
+                    <div class="form-row" style="margin-bottom: 16px;">
+                        <div class="form-group">
+                            <label for="simDuration">
+                                Total Days to Run
+                                <span class="info-icon" title="Specifies the total simulation execution timeline length.">i</span>
+                            </label>
+                            <input type="number" id="simDuration" value="5">
+                            <span class="info-help-text">Number of calendar days to execute the schedule (e.g. 5 days).</span>
+                        </div>
+                        <div class="form-group">
+                            <label for="timeUnit">
+                                Base Time Unit 
+                                <span class="info-icon" title="The base time unit of measure for output reports.">i</span>
+                            </label>
+                            <select id="timeUnit">
+                                <option value="mins" selected>Minutes</option>
+                                <option value="hours">Hours</option>
+                            </select>
+                            <span class="info-help-text">Output reports, Gantt, and charts will display in this base time unit.</span>
+                        </div>
+                    </div>
+
+                    <!-- Shift configurations -->
+                    <div class="form-row" style="margin-bottom: 20px; border-top: 1px dashed var(--border-color); padding-top: 14px;">
+                        <div class="form-group">
+                            <label for="hoursPerShift">
+                                Hours Per Shift
+                                <span class="info-icon" title="Duration of a single labor shift in hours.">i</span>
+                            </label>
+                            <input type="number" id="hoursPerShift" value="8">
+                            <span class="info-help-text">Hours per scheduled shift (e.g., 8 hours).</span>
+                        </div>
+                        <div class="form-group">
+                            <label for="shiftsPerDay">
+                                Shifts Per Day
+                                <span class="info-icon" title="Total number of working shifts in a single day.">i</span>
+                            </label>
+                            <input type="number" id="shiftsPerDay" value="3">
+                            <span class="info-help-text">Shifts operated in 24 hours (e.g. 3 shifts).</span>
+                        </div>
+                    </div>
+                    <div id="shift-validation-error" style="color: #b91c1c; font-size: 0.85rem; margin-top: -12px; margin-bottom: 16px; display: none; font-weight: 600; background: rgba(239, 68, 68, 0.08); padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid rgba(239, 68, 68, 0.2);">
+                        ⚠️ Shift Configuration Error: Product of Shifts Per Day and Hours Per Shift cannot exceed 24 hours! Next steps are locked.
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="workerProductivity">
+                                Worker Productivity Coefficient 
+                                <span class="info-icon" title="Multiplier to account for human productivity variance.">i</span>
+                            </label>
+                            <input type="number" id="workerProductivity" step="0.1" value="1.0">
+                            <span class="info-help-text">Values &gt; 1 speed up processing (Process Time / Productivity).</span>
+                        </div>
+                        <div class="form-group">
+                            <label for="wastageRate">
+                                Wastage / Defect Scrap Rate
+                                <span class="info-icon" title="Percentage of jobs expected to get scrapped per operation.">i</span>
+                            </label>
+                            <input type="number" id="wastageRate" step="0.01" value="0.0">
+                            <span class="info-help-text">Calculates required safety starts: final_demand / (1 - rate).</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Priority Rules & MCDM Config -->
+                <div class="glass-card">
+                    <h2 style="border-left: 4px solid var(--primary); padding-left: 12px; font-family: var(--font-heading); font-size: 1.3rem; margin-bottom: 20px;">🤖 Decision Engine Configuration</h2>
+                    
+                    <div class="form-row" style="margin-bottom: 16px;">
+                        <div class="form-group">
+                            <label for="priorityRule">
+                                Job Prioritisation Rule 
+                                <span class="info-icon" title="Queue rules to decide which job to process next when a machine gets free.">i</span>
+                            </label>
+                            <select id="priorityRule">
+                                <optgroup label="Standard Rules">
+                                    <option value="SPT" selected>Shortest Processing Time (SPT)</option>
+                                    <option value="LPT">Longest Processing Time (LPT)</option>
+                                    <option value="EDD">Earliest Due Date (EDD)</option>
+                                    <option value="MST">Minimum Slack Time (MST)</option>
+                                    <option value="FCFS">First Come First Served (FCFS)</option>
+                                    <option value="CR">Critical Ratio (CR)</option>
+                                </optgroup>
+                                <optgroup label="Composite Dispatching Rules (CDRs)">
+                                    <option value="C1">C1: 2*PT + LWKR + FDD</option>
+                                    <option value="C2">C2: 2*PT + LWKR + Slack</option>
+                                    <option value="C3">C3: SPT + LWKR + Slack</option>
+                                    <option value="C5">C5: Academic Composite Equation</option>
+                                    <option value="C6">C6: Ratio Work / Operations</option>
+                                </optgroup>
+                                <optgroup label="MCDM Priority Rules">
+                                    <option value="SAW">Simple Additive Weighting (SAW)</option>
+                                    <option value="TOPSIS">TOPSIS Method</option>
+                                    <option value="COPRAS">COPRAS Method</option>
+                                </optgroup>
+                                <optgroup label="User Custom Equation Builder">
+                                    <option value="CUSTOM">User Custom Priority Equation</option>
+                                </optgroup>
+                            </select>
+                            <span class="info-help-text">Resolves waiting list priority queues dynamically on the machines.</span>
+                        </div>
+                        <div class="form-group">
+                            <label for="machineAssignment">
+                                Machine Assignment (Routing)
+                                <span class="info-icon" title="Rule to route a job when multiple machines are feasible for an operation.">i</span>
+                            </label>
+                            <select id="machineAssignment">
+                                <option value="LQL" selected>Least Queue Length (LQL)</option>
+                                <option value="FA">First Available / Random</option>
+                                <option value="SPT">Absolute Shortest Process Time (SPT)</option>
+                            </select>
+                            <span class="info-help-text">Least Queue Length (LQL) balances loading by total queue process time.</span>
+                        </div>
+                    </div>
+
+                    <!-- Custom Equation Builder -->
+                    <div id="custom-cdr-group" style="display: none;" class="formula-builder">
+                        <label for="customCDR" style="font-size: 0.8rem; font-weight: 600;">Custom Arithmetic Equation Builder</label>
+                        <span class="info-help-text">Build an equation attaching weights/coefficients to parameter tags below. Ex: <code>1.5 * PT - 0.5 * SL + 0.8 * DD</code></span>
+                        <input type="text" id="customCDR" value="1.5 * PT - 0.5 * SL" placeholder="e.g. 1.2 * PT + 0.8 * SL">
+                        <div class="formula-tokens">
+                            <span class="token" data-token="PT">PT (Process Time)</span>
+                            <span class="token" data-token="ST">ST (Setup Time)</span>
+                            <span class="token" data-token="DD">DD (Due Date)</span>
+                            <span class="token" data-token="RO">RO (Remaining Ops)</span>
+                            <span class="token" data-token="SL">SL (Slack)</span>
+                            <span class="token" data-token="RW">RW (Remaining Work)</span>
+                        </div>
+                        <div class="formula-tokens" style="margin-top: 8px; border-top: 1px dashed var(--border-color); padding-top: 8px;">
+                            <span class="token" data-token=" + " style="background: rgba(2, 132, 199, 0.08); color: var(--primary); font-weight: bold; border-color: rgba(2, 132, 199, 0.25);">+</span>
+                            <span class="token" data-token=" - " style="background: rgba(2, 132, 199, 0.08); color: var(--primary); font-weight: bold; border-color: rgba(2, 132, 199, 0.25);">-</span>
+                            <span class="token" data-token=" * " style="background: rgba(2, 132, 199, 0.08); color: var(--primary); font-weight: bold; border-color: rgba(2, 132, 199, 0.25);">*</span>
+                            <span class="token" data-token=" / " style="background: rgba(2, 132, 199, 0.08); color: var(--primary); font-weight: bold; border-color: rgba(2, 132, 199, 0.25);">/</span>
+                            <span class="token" data-token="(" style="background: #f1f5f9; color: #475569; font-weight: bold; border-color: #cbd5e1;">(</span>
+                            <span class="token" data-token=")" style="background: #f1f5f9; color: #475569; font-weight: bold; border-color: #cbd5e1;">)</span>
+                        </div>
+                    </div>
+
+                    <!-- MCDM Criteria & Weights Builder -->
+                    <div id="mcdm-builder-group" style="display: none;" class="formula-builder">
+                        <label style="font-size: 0.8rem; font-weight: 600; display: block; margin-bottom: 4px;">🎯 MCDM Criteria & Weights Builder</label>
+                        <span class="info-help-text">Click a parameter token below to toggle its inclusion in the decision matrix. Configure active criteria weights and optimization directions below.</span>
+                        
+                        <div class="formula-tokens" style="margin-bottom: 12px;">
+                            <span class="token mcdm-param-token" data-param="PT" style="background: #f8fafc;">PT (Process Time)</span>
+                            <span class="token mcdm-param-token" data-param="ST" style="background: #f8fafc;">ST (Setup Time)</span>
+                            <span class="token mcdm-param-token" data-param="DD" style="background: #f8fafc;">DD (Due Date)</span>
+                            <span class="token mcdm-param-token" data-param="RO" style="background: #f8fafc;">RO (Remaining Ops)</span>
+                            <span class="token mcdm-param-token" data-param="SL" style="background: #f8fafc;">SL (Slack)</span>
+                            <span class="token mcdm-param-token" data-param="RW" style="background: #f8fafc;">RW (Remaining Work)</span>
+                        </div>
+
+                        <div style="border-top: 1px dashed var(--border-color); padding-top: 10px; margin-top: 10px;">
+                            <label style="font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); display: block; margin-bottom: 8px;">Active MCDM Criteria Configuration:</label>
+                            
+                            <div id="mcdm-criteria-list" style="display: flex; flex-direction: column; gap: 8px;">
+                                <!-- Dynamically populated by app.js -->
+                            </div>
+                        </div>
+
+                        <!-- Expression Preview & Validation -->
+                        <div style="margin-top: 12px; border-top: 1px dashed var(--border-color); padding-top: 10px; font-size: 0.8rem;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                <strong>MCDM expression:</strong>
+                                <span id="mcdm-weight-sum-badge" class="badge badge-success">Total Weight: 1.00</span>
+                            </div>
+                            <div id="mcdm-expression-preview" style="font-family: monospace; background: #e2e8f0; padding: 8px 12px; border-radius: 4px; color: var(--text-primary); border-left: 3px solid var(--primary); font-size: 0.78rem; word-break: break-all;">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Generate Button -->
+            <div style="display: flex; justify-content: flex-end; margin-top: 24px;">
+                <button class="btn btn-next-step" data-target="section-machines" style="padding: 14px 28px;">
+                    Proceed to Machine Builder 🖥️
+                </button>
+            </div>
+        </div>
+
+        <!-- SECTION 2: MACHINE BUILDER -->
+        <div id="section-machines" class="section-view" style="display: none; width: 100%;">
+            <div class="glass-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <div>
+                        <h2 style="border-left: 4px solid var(--primary); padding-left: 12px; font-family: var(--font-heading); font-size: 1.3rem;">🖥️ Resource Allocation Panel</h2>
+                        <span style="font-size: 0.85rem; color: var(--text-muted); margin-left: 16px;">Configure machine profiles and explicit downtime slots. Maintenance counts directly as non-value add time.</span>
+                    </div>
+                    <button id="add-machine-btn" class="btn btn-secondary" style="border-color: var(--primary); padding: 8px 16px;">
+                        ➕ Add Machine
+                    </button>
+                </div>
+                <div id="machines-form-container" class="list-container">
+                    <!-- Populated dynamically via app.js -->
+                </div>
+            </div>
+            
+            <div style="display: flex; justify-content: space-between; margin-top: 24px;">
+                <button class="btn btn-secondary btn-prev-step" data-target="section-setup">
+                    ⬅️ Back to Rules
+                </button>
+                <button class="btn btn-next-step" data-target="section-jobs">
+                    Proceed to Job Sequence Builder 📦
+                </button>
+            </div>
+        </div>
+
+        <!-- SECTION 3: JOB SEQUENCE BUILDER -->
+        <div id="section-jobs" class="section-view" style="display: none; width: 100%;">
+            <div class="glass-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <div>
+                        <h2 style="border-left: 4px solid var(--primary); padding-left: 12px; font-family: var(--font-heading); font-size: 1.3rem;">📦 Job & Sequence Feasibility Matrix</h2>
+                        <span style="font-size: 0.85rem; color: var(--text-muted); margin-left: 16px;">Configure job variants. Processing and Setup times below must be entered <strong>per single unit job</strong>.</span>
+                    </div>
+                    <button id="add-job-btn" class="btn btn-secondary" style="border-color: var(--primary); padding: 8px 16px;">
+                        ➕ Add Job Type
+                    </button>
+                </div>
+                <div id="jobs-form-container" class="list-container">
+                    <!-- Populated dynamically via app.js -->
+                </div>
+            </div>
+            
+            <div style="display: flex; justify-content: space-between; margin-top: 24px;">
+                <button class="btn btn-secondary btn-prev-step" data-target="section-machines">
+                    ⬅️ Back to Machines
+                </button>
+                <button id="run-sim-btn" class="btn" style="padding: 14px 32px;">
+                    ⚡ Generate Schedule Dashboard
+                </button>
+            </div>
+        </div>
+
+        <!-- SECTION 4: OUTPUT DASHBOARD -->
+        <div id="section-outputs" class="section-view" style="display: none; width: 100%;">
+            <!-- 1. KPI Cards -->
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <span class="title">Makespan</span>
+                    <span id="makespan-val" class="value">0.00 mins</span>
+                    <span class="desc">Total scheduling horizon</span>
+                </div>
+                <div class="metric-card">
+                    <span class="title">Mean Flow Time</span>
+                    <span id="flow-time-val" class="value">0.00 mins</span>
+                    <span class="desc">Average cycle time per job</span>
+                </div>
+                <div class="metric-card">
+                    <span class="title">Mean Tardiness</span>
+                    <span id="tardiness-val" class="value">0.00 mins</span>
+                    <span class="desc">Average lateness of jobs</span>
+                </div>
+                <div class="metric-card">
+                    <span class="title">Tardy Job Count</span>
+                    <span id="tardy-jobs-val" class="value">0 / 0</span>
+                    <span class="desc">Lateness ratio</span>
+                </div>
+            </div>
+
+            <!-- 2. Value addition stats -->
+            <div class="glass-card" style="padding: 18px; margin-top: 20px; margin-bottom: 20px;">
+                <div style="display: flex; justify-content: space-between;">
+                    <div>
+                        <span class="title" style="font-size: 0.8rem; color: var(--text-secondary); text-transform: uppercase;">Total Value-Adding Time:</span>
+                        <strong id="va-val" style="margin-left: 8px; color: var(--success);">0.0 mins</strong>
+                    </div>
+                    <div>
+                        <span class="title" style="font-size: 0.8rem; color: var(--text-secondary); text-transform: uppercase;">Total Non-Value-Adding Time (Setup/Maint):</span>
+                        <strong id="nva-val" style="margin-left: 8px; color: var(--danger);">0.0 mins</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Gantt Chart Section -->
+            <div class="glass-card gantt-section" style="margin-bottom: 24px;">
+                <div class="gantt-header">
+                    <span class="gantt-title">📅 Production Gantt Chart</span>
+                    <div style="display: flex; gap: 16px; align-items: center;">
+                        <button id="download-report-btn" class="btn btn-secondary" style="padding: 6px 14px; font-size: 0.82rem;">
+                            📥 Download Excel (.xlsx) Report
+                        </button>
+                        <div class="legend">
+                            <div class="legend-item"><div class="legend-color color-setup"></div> Setup</div>
+                            <div class="legend-item"><div class="legend-color color-process"></div> Processing</div>
+                            <div class="legend-item"><div class="legend-color color-maintenance"></div> Maintenance</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="gantt-scroll-container">
+                    <div id="gantt-chart-svg-container"></div>
+                    <div id="gantt-tooltip" class="gantt-tooltip"></div>
+                </div>
+            </div>
+
+            <!-- 4. Resources and Utilization -->
+            <div style="display: grid; grid-template-columns: 1fr 340px; gap: 24px;">
+                <!-- Machine Details Table -->
+                <div class="glass-card">
+                    <h2 style="font-family: var(--font-heading); font-size: 1.2rem; margin-bottom: 12px;">🖥️ Resource Allocation Details</h2>
+                    <div style="overflow-x: auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Resource Name</th>
+                                    <th>Utilization</th>
+                                    <th>Busy</th>
+                                    <th>Setup</th>
+                                    <th>Maint.</th>
+                                    <th>Idle</th>
+                                </tr>
+                            </thead>
+                            <tbody id="machines-tbody">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Utilization Bar Chart Card -->
+                <div class="glass-card">
+                    <h2 style="font-family: var(--font-heading); font-size: 1.2rem; margin-bottom: 16px;">📊 Machine Utilization</h2>
+                    <div id="resource-util-list" class="util-list">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 5. Active Input Configuration Reference -->
+            <div class="glass-card" style="margin-top: 24px; padding: 20px;">
+                <h2 style="font-family: var(--font-heading); font-size: 1.3rem; margin-bottom: 16px; border-bottom: 2px solid var(--border-color); padding-bottom: 10px; color: var(--primary);">📋 Active Input Configuration Overview</h2>
+                <span style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-top: -10px; margin-bottom: 20px;">Review and interpret the active configuration parameters directly alongside output results</span>
+                
+                <div style="display: grid; grid-template-columns: 1fr; gap: 24px;">
+                    <!-- Shop Parameters Table -->
+                    <div>
+                        <h3 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 8px; color: var(--text-primary);">A. Shop & Calendar Parameters</h3>
+                        <div style="overflow-x: auto;">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Sim Duration</th>
+                                        <th>Hours Per Shift</th>
+                                        <th>Shifts Per Day</th>
+                                        <th>Worker Productivity</th>
+                                        <th>Wastage / Scrap Rate</th>
+                                        <th>Prioritisation Rule</th>
+                                        <th>Routing Rule</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="input-shop-tbody">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Machines and Maintenance Table -->
+                    <div>
+                        <h3 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 8px; color: var(--text-primary);">B. Resources & Scheduled Maintenance Windows</h3>
+                        <div style="overflow-x: auto;">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Machine ID</th>
+                                        <th>Resource Name</th>
+                                        <th>Scheduled Downtime Windows (Day, Shift, Hour, Length)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="input-machines-tbody">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Job Matrix Table -->
+                    <div>
+                        <h3 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 8px; color: var(--text-primary);">C. Jobs, Sequences, and Flexibility Routing Matrix</h3>
+                        <div style="overflow-x: auto;">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Job ID</th>
+                                        <th>Job Name</th>
+                                        <th>Demand (Units)</th>
+                                        <th>Batch Size</th>
+                                        <th>Due Date</th>
+                                        <th>Priority</th>
+                                        <th>Process Sequence & Feasible Machine Speeds (Process / Setup)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="input-jobs-tbody">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div style="margin-top: 24px; display: flex; gap: 12px;">
+                <button class="btn btn-secondary btn-prev-step" data-target="section-jobs" style="width: 220px;">
+                    ⬅️ Edit Inputs & Re-Simulate
+                </button>
+            </div>
+        </div>
+
+        <!-- SECTION 5: HOW-TO GUIDE -->
+        <div id="section-guide" class="section-view" style="display: none; width: 100%;">
+            <div class="glass-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px solid var(--border-color); padding-bottom: 16px;">
+                    <div>
+                        <h2 style="border-left: 4px solid var(--primary); padding-left: 12px; font-family: var(--font-heading); font-size: 1.6rem; margin: 0;">📖 Industrial Flexible Job Shop Scheduling: Complete System Manual</h2>
+                        <span style="font-size: 0.85rem; color: var(--text-muted);">A comprehensive theoretical and operational reference manual for shop floor coordinators</span>
+                    </div>
+                    <button id="download-guide-pdf-btn" class="btn btn-secondary" style="padding: 10px 20px; font-size: 0.85rem; font-weight: 600; border-color: var(--primary); color: var(--primary);">
+                        📥 Download Guide as PDF
+                    </button>
+                </div>
+
+                <div id="guide-printable-content">
+                    <h3 style="color: var(--primary); font-size: 1.25rem; margin-top: 24px; margin-bottom: 12px; border-bottom: 1px dashed var(--border-color); padding-bottom: 6px;">1. Foundational Systems: Job Shop vs. Flexible Job Shop</h3>
+                    <p style="margin-bottom: 12px; line-height: 1.6; font-size: 0.95rem; color: var(--text-secondary);">
+                        A <strong>Standard Job Shop Scheduling Problem (JSP)</strong> is characterized by a set of discrete jobs that must be processed on a set of unique machines. Each job has a strictly defined, linear sequence of operations (a routing matrix). Each operation in a standard Job Shop must be processed on <em>one specific pre-allocated machine</em>, resulting in strict machine routing constraints and localized bottlenecks.
+                    </p>
+                    <p style="margin-bottom: 16px; line-height: 1.6; font-size: 0.95rem; color: var(--text-secondary);">
+                        A <strong>Flexible Job Shop Scheduling Problem (FJSS/FJSSP)</strong> generalizes the standard model by introducing <strong>machine routing flexibility</strong>. In an FJSS, a single operation of a job can be processed on <em>any machine</em> selected from a set of feasible candidate machines (resources), often with different processing and setup durations. This creates two distinct decision-making dimensions:
+                    </p>
+                    <ul style="margin-left: 20px; margin-bottom: 20px; line-height: 1.6; font-size: 0.95rem; color: var(--text-secondary); list-style-type: square;">
+                        <li><strong>Machine Assignment (Routing)</strong>: Choosing which feasible machine should process each operation of each active job to balance machine workloads.</li>
+                        <li><strong>Operations Sequencing (Prioritisation)</strong>: Determining the processing sequence (dispatching queue) for multiple jobs waiting at the same machine center to optimize metrics like tardiness or makespan.</li>
+                    </ul>
+
+                    <h3 style="color: var(--primary); font-size: 1.25rem; margin-top: 24px; margin-bottom: 12px; border-bottom: 1px dashed var(--border-color); padding-bottom: 6px;">2. Operational Input Fields & System Variables</h3>
+                    <p style="margin-bottom: 12px; line-height: 1.6; font-size: 0.95rem; color: var(--text-secondary);">
+                        Every input field within this application maps directly into the discrete-event scheduling algorithms. The system variables are defined below:
+                    </p>
+                    
+                    <div style="overflow-x: auto; margin-bottom: 24px;">
+                        <table style="width: 100%; border-collapse: collapse; margin-bottom: 16px;">
+                            <thead>
+                                <tr style="background: #f1f5f9;">
+                                    <th style="border: 1px solid var(--border-color); padding: 10px; text-align: left; font-size: 0.85rem; font-weight: 600;">Input Field Label</th>
+                                    <th style="border: 1px solid var(--border-color); padding: 10px; text-align: left; font-size: 0.85rem; font-weight: 600;">Technical Purpose</th>
+                                    <th style="border: 1px solid var(--border-color); padding: 10px; text-align: left; font-size: 0.85rem; font-weight: 600;">Underlying Mathematical Model / Behavior</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><strong>Total Days to Run</strong></td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;">Sets the execution time horizon for the discrete event simulator.</td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><code>Sim_Horizon_Mins = Days * Shifts_Per_Day * Hours_Per_Shift * 60</code>. Simulation halts automatically once this limit is reached.</td>
+                                </tr>
+                                <tr>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><strong>Base Time Unit</strong></td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;">The visual base of measure next to each input field and in dashboard KPIs.</td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;">Allows entering times in minutes or hours individually, dynamically scaling all values to minutes inside the engine.</td>
+                                </tr>
+                                <tr>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><strong>Hours Per Shift / Shifts Per Day</strong></td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;">Establishes the shop floor labor shift and operational day calendar.</td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;">Determines simulation calendar bounds to map maintenance schedules accurately onto absolute timelines.</td>
+                                </tr>
+                                <tr>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><strong>Worker Productivity Coefficient</strong></td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;">Accounts for labor efficiency, learning curves, or experience levels.</td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;">Scales raw process times: <code>PT_actual = (PT_per_unit * BatchSize) / WorkerProductivity</code>. Values &gt; 1.0 accelerate completion speeds.</td>
+                                </tr>
+                                <tr>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><strong>Wastage / Scrap Defect Rate</strong></td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;">Simulates typical manufacturing scrap, defects, and yields.</td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;">Applies a scrap safety multiplier: <code>Required_Starts = Demand / (1 - ScrapRate)</code> (rounded up), dynamically scaling batch workloads.</td>
+                                </tr>
+                                <tr>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><strong>Scheduled Maintenance</strong></td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;">Allows planning machine downtime slots (Day, Hour, Duration).</td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;">Downtime blocks the target machine entirely. Counts as non-value-add downtime in resource utilization metrics.</td>
+                                </tr>
+                                <tr>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><strong>Batch Size (Per Job)</strong></td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;">The size of the physical production batch transferred together.</td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;">Processes times and setup times are multiplied by active batch size in simulation: <code>PT_actual = PT_per_unit * BatchSize</code>.</td>
+                                </tr>
+                                <tr>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><strong>Setup Time (Per Route)</strong></td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;">The duration required to clean, retool, or re-program a machine.</td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;">Applied as a transition overhead if the machine is switching from a different job type. Scaled to: <code>ST_actual = ST_per_unit * BatchSize</code>.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h3 style="color: var(--primary); font-size: 1.25rem; margin-top: 24px; margin-bottom: 12px; border-bottom: 1px dashed var(--border-color); padding-bottom: 6px;">3. Decision Rules & Custom Priority Equations</h3>
+                    
+                    <h4 style="font-weight: 600; margin-top: 14px; margin-bottom: 6px; font-size: 0.95rem; color: var(--text-primary);">A. Machine Routing Assignment Logic</h4>
+                    <p style="margin-bottom: 12px; line-height: 1.6; font-size: 0.92rem; color: var(--text-secondary);">
+                        When a job finishes an operation and needs to route to its next step, the <strong>Machine Assignment Rule</strong> resolves which feasible resource to route to:
+                    </p>
+                    <ul style="margin-left: 20px; margin-bottom: 16px; line-height: 1.6; font-size: 0.92rem; color: var(--text-secondary);">
+                        <li><strong>Least Queue Length (LQL)</strong>: Routes the job to the feasible machine which presently has the lowest total process work backlog (sum of remaining processing times of all waiting jobs). Balances loading.</li>
+                        <li><strong>First Available / Random (FA)</strong>: Selects a feasible machine with the minimum current timeline value, or routes randomly if multiple are free.</li>
+                        <li><strong>Absolute Shortest Process Time (SPT)</strong>: Routes strictly to the machine that has the lowest raw processing speed for this operation, regardless of the active queue backlog at that machine.</li>
+                    </ul>
+
+                    <h4 style="font-weight: 600; margin-top: 14px; margin-bottom: 6px; font-size: 0.95rem; color: var(--text-primary);">B. Operations Sequencing (Priority) Rules</h4>
+                    <p style="margin-bottom: 12px; line-height: 1.6; font-size: 0.92rem; color: var(--text-secondary);">
+                        When a machine finishes its current operation and has a queue of multiple waiting jobs, the dispatching engine ranks the jobs. The job returning the <strong>lowest priority score</strong> is dispatched first:
+                    </p>
+                    
+                    <div style="overflow-x: auto; margin-bottom: 24px;">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <thead>
+                                <tr style="background: #f1f5f9;">
+                                    <th style="border: 1px solid var(--border-color); padding: 10px; text-align: left; font-size: 0.85rem; font-weight: 600;">Rule Tag</th>
+                                    <th style="border: 1px solid var(--border-color); padding: 10px; text-align: left; font-size: 0.85rem; font-weight: 600;">Rule Name</th>
+                                    <th style="border: 1px solid var(--border-color); padding: 10px; text-align: left; font-size: 0.85rem; font-weight: 600;">Mathematical Dispatch Score Definition</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><strong>SPT</strong></td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;">Shortest Processing Time</td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><code>Score = PT_actual</code> (Minimizes average work-in-progress and flow time).</td>
+                                </tr>
+                                <tr>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><strong>LPT</strong></td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;">Longest Processing Time</td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><code>Score = -PT_actual</code> (Gives priority to large, resource-heavy jobs).</td>
+                                </tr>
+                                <tr>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><strong>EDD</strong></td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;">Earliest Due Date</td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><code>Score = DueDate</code> (Minimizes maximum job lateness).</td>
+                                </tr>
+                                <tr>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><strong>MST</strong></td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;">Minimum Slack Time</td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><code>Score = DueDate - CurrentTime - RemainingWorkContent</code>.</td>
+                                </tr>
+                                <tr>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><strong>FCFS</strong></td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;">First Come First Served</td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><code>Score = QueueArrivalTime</code> (Simple sequence queue order).</td>
+                                </tr>
+                                <tr>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><strong>CR</strong></td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;">Critical Ratio</td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><code>Score = (DueDate - CurrentTime) / RemainingWorkContent</code>.</td>
+                                </tr>
+                                <tr style="background: #fafafa;">
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><strong>C1</strong></td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;">Composite Rule 1</td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><code>Score = 2 * PT + LWKR + FDD</code></td>
+                                </tr>
+                                <tr style="background: #fafafa;">
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><strong>C2</strong></td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;">Composite Rule 2</td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><code>Score = 2 * PT + LWKR + Slack</code></td>
+                                </tr>
+                                <tr style="background: #fafafa;">
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><strong>C5</strong></td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;">Academic Composite</td>
+                                    <td style="border: 1px solid var(--border-color); padding: 10px; font-size: 0.85rem;"><code>Score = 7 * TotalWorkContent + 11 * PT + 12 * (RemainingOps + CurrentTime)</code></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h4 style="font-weight: 600; margin-top: 20px; margin-bottom: 8px; font-size: 0.95rem; color: var(--text-primary);">C. High-Resolution Glossary of Core Dispatching Variables</h4>
+                    <p style="margin-bottom: 12px; line-height: 1.6; font-size: 0.92rem; color: var(--text-secondary);">
+                        To master custom priority equations, coordinators must understand the exact formulation and manufacturing importance of each variable token:
+                    </p>
+                    <ul style="margin-left: 20px; margin-bottom: 24px; line-height: 1.6; font-size: 0.92rem; color: var(--text-secondary); list-style-type: disc;">
+                        <li style="margin-bottom: 10px;">
+                            <strong>LWKR / RW (Least Work Remaining / Remaining Work Content)</strong>:
+                            <br><span style="font-size: 0.85rem; color: var(--text-muted);">Formulation: <code>RW = Sum(Average Feasible Process Time of all remaining operations)</code></span>
+                            <br>Summates the work workload remaining in a job's route. By prioritizing jobs with smaller RW values, the shop acts to purge almost-completed jobs rapidly to free up inventory space (Least Work Remaining dispatching).
+                        </li>
+                        <li style="margin-bottom: 10px;">
+                            <strong>SL (Slack Time Remaining)</strong>:
+                            <br><span style="font-size: 0.85rem; color: var(--text-muted);">Formulation: <code>Slack = DueDate - CurrentTime - RemainingWorkContent</code></span>
+                            <br>Represents the absolute safety buffer before a job goes late.
+                            <ul style="margin-left: 20px; list-style-type: circle; margin-top: 4px;">
+                                <li><em>Positive Slack (SL > 0)</em>: The job is ahead of schedule; it has surplus buffer time.</li>
+                                <li><em>Zero Slack (SL = 0)</em>: The job is on schedule; any delay will cause it to miss its due date.</li>
+                                <li><em>Negative Slack (SL < 0)</em>: The job is already running late (past due). Minimal Slack Time (MST) dispatching ranks negative slack values first to minimize maximum tardiness.</li>
+                            </ul>
+                        </li>
+                        <li style="margin-bottom: 10px;">
+                            <strong>RO (Remaining Operations Count)</strong>:
+                            <br><span style="font-size: 0.85rem; color: var(--text-muted);">Formulation: <code>RO = TotalOperations - CurrentOperationIndex</code></span>
+                            <br>Represents the number of physical machines a job must still visit. Useful for sorting jobs that are near completion from those that have just entered the shop floor.
+                        </li>
+                        <li style="margin-bottom: 10px;">
+                            <strong>FDD (Flow Due Date)</strong>:
+                            <br><span style="font-size: 0.85rem; color: var(--text-muted);">Formulation: <code>Flow_DueDate = ArrivalTime + (Alpha * PT)</code></span>
+                            <br>Sets step-wise milestones rather than a single massive end deadline. Alpha acts as an operation-spacing factor, distributing buffer margins linearly across the sequence routing matrix to prevent downstream bottlenecks.
+                        </li>
+                        <li style="margin-bottom: 10px;">
+                            <strong>LTWC / LTWRK (Least Total Work Content)</strong>:
+                            <br><span style="font-size: 0.85rem; color: var(--text-muted);">Formulation: <code>LTWC = Sum(Average Feasible Process Time of all operation steps from start to finish)</code></span>
+                            <br>The raw baseline manufacturing time profile of a job type. Distinguishes small custom orders from large, complex, resource-heavy parts.
+                        </li>
+                        <li style="margin-bottom: 10px; border-top: 1px dashed var(--border-color); padding-top: 10px; margin-top: 10px;">
+                            <strong>🎯 How Multi-Criteria Decision Making (MCDM) Rules Work (High-Level Steps):</strong>
+                            <br>MCDM rules (SAW, TOPSIS, COPRAS) optimize queue sequencing by evaluating jobs against multiple, often conflicting manufacturing criteria simultaneously.
+                            <ol style="margin-left: 20px; margin-top: 6px; font-size: 0.88rem; color: var(--text-secondary); line-height: 1.5;">
+                                <li><strong>Matrix Formulation:</strong> When a machine becomes free, a decision matrix is built where each waiting job is an <em>alternative (row)</em>, and active parameters (PT, ST, DD, RO, SL, RW) are the <em>criteria (columns)</em>.</li>
+                                <li><strong>Value Normalization to Rank:</strong> Because criteria use different physical units (e.g. minutes for process times vs counts for remaining steps), the system **normalizes all values into a uniform [0, 1] scale** to make them comparable:
+                                    <ul style="margin-left: 15px; list-style-type: circle; margin-top: 4px;">
+                                        <li><em>Vector Normalization (TOPSIS default):</em> Divides each coordinate by the square root of the sum of squares of all values in the column.</li>
+                                        <li><em>Linear Max-Min Normalization (SAW default):</em> Maps values linearly so that the worst coordinate becomes <code>0</code> and the best becomes <code>1</code>.</li>
+                                        <li><em>Linear Sum Normalization (COPRAS default):</em> Divides each coordinate by the absolute sum of all values in the column.</li>
+                                        <li><em>Goal-Based Cost Inversion:</em> Cost variables (like process time to minimize) are mathematically inverted during normalization so that a higher normalized value always indicates a better, more urgent decision.</li>
+                                    </ul>
+                                </li>
+                                <li><strong>Weight Normalization:</strong> The engine automatically normalizes your active criteria weights to sum to exactly <code>1.00</code>, ensuring mathematical consistency.</li>
+                                <li><strong>Weighted Assessment:</strong> The engine applies the normalized weights to the standardized matrix and computes final performance scores:
+                                    <ul style="margin-left: 15px; list-style-type: circle; margin-top: 4px;">
+                                        <li><strong>SAW:</strong> Sums the weighted standardized values directly (Simple Additive Weighting).</li>
+                                        <li><strong>TOPSIS:</strong> Measures the geometric distance of each job from the mathematically Ideal Best Solution and the Ideal Worst Solution, ranking jobs closest to the best and farthest from the worst.</li>
+                                        <li><strong>COPRAS:</strong> Ranks jobs based on the complex relative significance of beneficial (maximizing) and non-beneficial (minimizing) criteria indices.</li>
+                                    </ul>
+                                </li>
+                                <li><strong>Optimal Selection:</strong> Ranks all waiting jobs based on their normalized scores and dispatches the job with the <strong>highest performance score</strong> first.</li>
+                            </ol>
+                        </li>
+                        <li style="margin-bottom: 10px; border-top: 1px dashed var(--border-color); padding-top: 10px; margin-top: 10px;">
+                            <strong>⚙️ How User-Defined Custom priority Rules Work (High-Level Steps):</strong>
+                            <br>The Custom Arithmetic Equation Builder lets you craft personalized queue sequencing priorities by writing standard algebraic expressions.
+                            <ol style="margin-left: 20px; margin-top: 6px; font-size: 0.88rem; color: var(--text-secondary); line-height: 1.5;">
+                                <li><strong>Equation Compilation:</strong> Construct a priority expression using variables (PT, ST, DD, RO, SL, RW) and operators (+, -, *, /, parentheses) using the point-and-click builder card. Ex: <code>1.5 * PT - 0.5 * SL</code>.</li>
+                                <li><strong>Real-Time Parameter Injection:</strong> Every time a machine finishes a task and evaluates its backlog, the engine injects current numeric values (adjusted for active batches and worker productivity coefficients) into the variables for each waiting job.</li>
+                                <li><strong>Score Computation:</strong> Evaluates the mathematical formula safely in a local JavaScript execution environment to generate a unique numeric score for each job.</li>
+                                <li><strong>No-Normalization Ranking:</strong> Unlike MCDM, standard dispatching rules and custom arithmetic equations **evaluate jobs individually without cross-normalizing values**. Ranks are assigned simply by sorting these raw computed scores in **ascending order (the lowest score gets prioritized and dispatched first)**, just like standard SPT or EDD rules.</li>
+                            </ol>
+                        </li>
+                    </ul>
+
+                    <h3 style="color: var(--primary); font-size: 1.25rem; margin-top: 24px; margin-bottom: 12px; border-bottom: 1px dashed var(--border-color); padding-bottom: 6px;">4. Performance Dashboards & KPIs</h3>
+                    <p style="margin-bottom: 12px; line-height: 1.6; font-size: 0.95rem; color: var(--text-secondary);">
+                        Once the discrete-event simulator compiles the timeline, it populates the <strong>Output Dashboard</strong>:
+                    </p>
+                    <ul style="margin-left: 20px; margin-bottom: 20px; line-height: 1.6; font-size: 0.95rem; color: var(--text-secondary);">
+                        <li style="margin-bottom: 8px;"><strong>Makespan (C_max)</strong>: The absolute calendar completion time of the very last operation of all scheduled jobs. This represents the total production horizon.</li>
+                        <li style="margin-bottom: 8px;"><strong>Mean Flow Time</strong>: The average time taken by a job type from its starting operation release until its final operation completion: <code>FlowTime = CompletionTime - ReleaseTime</code>.</li>
+                        <li style="margin-bottom: 8px;"><strong>Mean Tardiness</strong>: The average delay of all tardy jobs compared to their customer deadlines: <code>Tardiness = Max(0, CompletionTime - DueDate)</code>.</li>
+                        <li style="margin-bottom: 8px;"><strong>Value-Adding (VA) vs. Non-Value-Adding (NVA) Ratio</strong>: Compiles total busy machine processing hours (VA) against transition setups and scheduled maintenance downtime (NVA) to highlight efficiency gaps.</li>
+                        <li style="margin-bottom: 8px;"><strong>Production Gantt Chart</strong>: A timeline plot depicting machine allocations. Light blue represents busy processing blocks, light red shows setup times, and dark grey represents non-value-add maintenance down intervals.</li>
+                        <li style="margin-bottom: 8px;"><strong>Resource Allocation Details & Utilization Chart</strong>: Standardized grid tracking busy, setup, maintenance, and idle durations per machine center to pinpoint shop bottlenecks.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>
