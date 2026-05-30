@@ -361,7 +361,9 @@
                                     <th>Busy</th>
                                     <th>Setup</th>
                                     <th>Maint.</th>
+                                    <th>Queue Time</th>
                                     <th>Idle</th>
+                                    <th>Ops Count</th>
                                 </tr>
                             </thead>
                             <tbody id="machines-tbody">
@@ -377,6 +379,32 @@
                     <div id="resource-util-list" class="util-list">
                         <!-- Populated dynamically -->
                     </div>
+                </div>
+            </div>
+
+            <!-- 4.5 Job Type Performance Details -->
+            <div class="glass-card" style="margin-top: 24px;">
+                <h2 style="font-family: var(--font-heading); font-size: 1.2rem; margin-bottom: 12px;">📦 Job Type Performance Details</h2>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Job ID</th>
+                                <th>Job Type Name</th>
+                                <th>Batches Processed</th>
+                                <th>Value Added Time (PT)</th>
+                                <th>Non-Value Added Time (ST)</th>
+                                <th>Queue Wait Time</th>
+                                <th>Total Flow Time</th>
+                                <th>Tardiness (Lateness)</th>
+                                <th>Tardy Batches</th>
+                                <th>Efficiency (VA / Flow %)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="jobs-performance-tbody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
                 </div>
             </div>
             

@@ -863,6 +863,7 @@ function runSimulation() {
     renderDashboard(results);
     renderGanttChart(results.ganttLog, results.makespan);
     renderMachinesTable(results.machineMetrics);
+    renderJobsPerformanceTable(results.jobMetrics);
     renderInputConfigurationOverview();
 }
 
@@ -998,7 +999,37 @@ function renderMachinesTable(metrics) {
             <td>${m.busy}</td>
             <td>${m.setup}</td>
             <td>${m.maintenance}</td>
+            <td>${m.queueTime || '0.0'}</td>
             <td>${m.idle}</td>
+            <td><span class="badge badge-primary">${m.operationsProcessed || 0}</span></td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+function renderJobsPerformanceTable(metrics) {
+    const tbody = document.getElementById('jobs-performance-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    
+    if (!metrics || metrics.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: var(--text-muted);">No job data available.</td></tr>`;
+        return;
+    }
+    
+    metrics.forEach(j => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td><strong>${j.id}</strong></td>
+            <td>${j.name}</td>
+            <td><span class="badge badge-primary">${j.processed} / ${j.demand}</span></td>
+            <td>${j.valueAdd}</td>
+            <td>${j.nonValueAdd}</td>
+            <td>${j.queueTime}</td>
+            <td>${j.flowTime}</td>
+            <td>${j.tardiness}</td>
+            <td><span class="badge ${j.tardyCount > 0 ? 'badge-danger' : 'badge-success'}">${j.tardyCount}</span></td>
+            <td><span class="badge badge-success">${j.utilization}%</span></td>
         `;
         tbody.appendChild(tr);
     });
@@ -1284,6 +1315,68 @@ function downloadExcelCSVReport() {
     });
     addEmptyRow();
 
+    // 3.5 Machine Performance Metrics Section (Excel)
+    addRow([
+        { val: "🖥️ Machine Performance Analysis", style: 10 }
+    ]);
+    addRow([
+        { val: "Machine ID", style: 1 },
+        { val: "Resource Name", style: 1 },
+        { val: "Utilization", style: 1 },
+        { val: "Value Added (Process) Time", style: 1 },
+        { val: "Setup Time", style: 1 },
+        { val: "Maintenance Time", style: 1 },
+        { val: "Queue Wait Time", style: 1 },
+        { val: "Idle Time", style: 1 },
+        { val: "Operations Processed", style: 1 }
+    ]);
+    lastSimulationResults.machineMetrics.forEach(m => {
+        addRow([
+            { val: m.id, style: 9 },
+            { val: m.name, style: 11 },
+            { val: `${m.utilization}%`, style: 9 },
+            { val: `${m.busy} ${timeUnit}`, style: 9 },
+            { val: `${m.setup} ${timeUnit}`, style: 9 },
+            { val: `${m.maintenance} ${timeUnit}`, style: 9 },
+            { val: `${m.queueTime} ${timeUnit}`, style: 9 },
+            { val: `${m.idle} ${timeUnit}`, style: 9 },
+            { val: m.operationsProcessed, style: 9, type: 'num' }
+        ]);
+    });
+    addEmptyRow();
+
+    // 3.6 Job Type Performance Metrics Section (Excel)
+    addRow([
+        { val: "📦 Job Type Performance Analysis", style: 10 }
+    ]);
+    addRow([
+        { val: "Job ID", style: 1 },
+        { val: "Job Name", style: 1 },
+        { val: "Demand Volume", style: 1 },
+        { val: "Processed Volume", style: 1 },
+        { val: "Value Added (Process) Time", style: 1 },
+        { val: "Non-Value Added (Setup) Time", style: 1 },
+        { val: "Queue Wait Time", style: 1 },
+        { val: "Total Flow Time", style: 1 },
+        { val: "Tardiness (Lateness)", style: 1 },
+        { val: "Efficiency (VA / Flow %)", style: 1 }
+    ]);
+    lastSimulationResults.jobMetrics.forEach(j => {
+        addRow([
+            { val: j.id, style: 9 },
+            { val: j.name, style: 11 },
+            { val: j.demand, style: 9, type: 'num' },
+            { val: j.processed, style: 9, type: 'num' },
+            { val: `${j.valueAdd} ${timeUnit}`, style: 9 },
+            { val: `${j.nonValueAdd} ${timeUnit}`, style: 9 },
+            { val: `${j.queueTime} ${timeUnit}`, style: 9 },
+            { val: `${j.flowTime} ${timeUnit}`, style: 9 },
+            { val: `${j.tardiness} ${timeUnit}`, style: 9 },
+            { val: `${j.utilization}%`, style: 9 }
+        ]);
+    });
+    addEmptyRow();
+
     // 4. Shop Parameters Section
     addRow([
         { val: "A. Shop & Calendar Parameters", style: 10 }
@@ -1450,7 +1543,7 @@ function downloadExcelCSVReport() {
   </cellStyleXfs>
   <cellXfs count="13">
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
-    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="1" fillId="7" borderId="1" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf>
     <xf numFmtId="0" fontId="1" fillId="7" borderId="1" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf>
     <xf numFmtId="0" fontId="2" fillId="6" borderId="1" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf>
     <xf numFmtId="0" fontId="0" fillId="6" borderId="1" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf>
@@ -1461,7 +1554,7 @@ function downloadExcelCSVReport() {
     <xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyFont="1" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf>
     <xf numFmtId="0" fontId="3" fillId="0" borderId="0" applyFont="1"><alignment horizontal="left" vertical="center"/></xf>
     <xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyFont="1" applyBorder="1"><alignment horizontal="left" vertical="center"/></xf>
-    <xf numFmtId="0" fontId="1" fillId="5" borderId="1" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="5" borderId="1" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center"/></xf>
   </cellXfs>
 </styleSheet>`;
 

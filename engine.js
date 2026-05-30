@@ -36,6 +36,7 @@ export class JobShopSimulation {
         this.eventQueue = [];
         this.ganttLog = [];
         this.machineStates = {};
+        this.simulatedJobInstances = []; // track all job instances for detailed reporting
         
         // Initialize machines
         this.machines.forEach(m => {
@@ -49,7 +50,9 @@ export class JobShopSimulation {
                 totalBusyTime: 0,
                 totalSetupTime: 0,
                 totalMaintenanceTime: 0,
-                totalIdleTime: 0
+                totalIdleTime: 0,
+                totalQueueTime: 0, // aggregate queue wait time
+                operationsProcessed: 0 // number of operations processed
             };
             
             // Add maintenance events
@@ -88,8 +91,11 @@ export class JobShopSimulation {
                     tardiness: 0,
                     flowTime: 0,
                     totalValueAdd: 0,
-                    totalNonValueAdd: 0
+                    totalNonValueAdd: 0,
+                    totalQueueTime: 0
                 };
+                
+                this.simulatedJobInstances.push(jobInstance);
 
                 // Add to routing system
                 this.routeJobToNextMachine(jobInstance);
@@ -215,6 +221,7 @@ export class JobShopSimulation {
         }
 
         // Add job to machine queue
+        job.queueStartTime = this.currentTime;
         this.machineStates[selectedMachineId].queue.push(job);
         
         // Trigger queue processing
@@ -228,6 +235,14 @@ export class JobShopSimulation {
         // Apply prioritisation rule to select next job in queue
         const selectedJobIndex = this.selectNextJobIndex(machineId);
         const job = state.queue.splice(selectedJobIndex, 1)[0];
+
+        // Accumulate queue/waiting time
+        if (job.queueStartTime !== undefined) {
+            const qTime = this.currentTime - job.queueStartTime;
+            job.totalQueueTime = (job.totalQueueTime || 0) + qTime;
+            state.totalQueueTime = (state.totalQueueTime || 0) + qTime;
+        }
+        state.operationsProcessed = (state.operationsProcessed || 0) + 1;
 
         // Start processing this job on machine
         if (job.startTime === null) {
@@ -546,13 +561,6 @@ export class JobShopSimulation {
             if (log.end > totalMakespan) totalMakespan = log.end;
         });
 
-        // Fetch metrics from simulated jobs
-        const simulatedJobs = [];
-        this.jobTypes.forEach(jt => {
-            // Find all job instances of this type
-            // We can scan ganttLog or keep track
-        });
-
         // Parse machines metrics
         const machineReport = {};
         Object.keys(this.machineStates).forEach(mId => {
@@ -566,13 +574,70 @@ export class JobShopSimulation {
                 busy: ms.totalBusyTime.toFixed(1),
                 setup: ms.totalSetupTime.toFixed(1),
                 maintenance: ms.totalMaintenanceTime.toFixed(1),
-                idle: ms.totalIdleTime.toFixed(1)
+                idle: ms.totalIdleTime.toFixed(1),
+                queueTime: (ms.totalQueueTime || 0).toFixed(1),
+                operationsProcessed: ms.operationsProcessed || 0
             };
             valueAddTotal += ms.totalBusyTime;
             nonValueAddTotal += ms.totalSetupTime + ms.totalMaintenanceTime;
         });
 
-        // Scan ganttLog to group completed jobs
+        // Parse Job Types detailed metrics
+        const jobReport = {};
+        this.jobTypes.forEach(jt => {
+            jobReport[jt.id] = {
+                id: jt.id,
+                name: jt.name,
+                demand: jt.demand,
+                batchesProcessed: 0,
+                totalValueAdd: 0,
+                totalNonValueAdd: 0,
+                totalQueueTime: 0,
+                totalFlowTime: 0,
+                totalTardiness: 0,
+                tardyCount: 0
+            };
+        });
+
+        this.simulatedJobInstances.forEach(job => {
+            const jt = job.jobType;
+            const rep = jobReport[jt.id];
+            
+            // Only aggregate completed job instances for flow times / tardiness / queue calculations
+            if (job.endTime !== null) {
+                rep.batchesProcessed++;
+                rep.totalValueAdd += job.totalValueAdd || 0;
+                rep.totalNonValueAdd += job.totalNonValueAdd || 0;
+                rep.totalQueueTime += job.totalQueueTime || 0;
+                
+                const flow = job.endTime - job.arrivalTime;
+                rep.totalFlowTime += flow;
+                
+                const dueDate = jt.dueDate || this.simDuration;
+                const tardy = Math.max(0, job.endTime - dueDate);
+                rep.totalTardiness += tardy;
+                if (tardy > 0) rep.tardyCount++;
+            }
+        });
+
+        const formattedJobMetrics = Object.values(jobReport).map(rep => {
+            const count = rep.batchesProcessed || 1;
+            return {
+                id: rep.id,
+                name: rep.name,
+                demand: rep.demand,
+                processed: rep.batchesProcessed,
+                valueAdd: (rep.totalValueAdd / count).toFixed(1),
+                nonValueAdd: (rep.totalNonValueAdd / count).toFixed(1),
+                queueTime: (rep.totalQueueTime / count).toFixed(1),
+                flowTime: (rep.totalFlowTime / count).toFixed(1),
+                tardiness: (rep.totalTardiness / count).toFixed(1),
+                tardyCount: rep.tardyCount,
+                utilization: ((rep.totalValueAdd / (rep.totalFlowTime || 1)) * 100).toFixed(1)
+            };
+        });
+
+        // Calculate flow times of completed jobs
         const jobLifeTimes = {};
         this.ganttLog.forEach(log => {
             if (log.type === 'process' || log.type === 'setup') {
@@ -596,7 +661,6 @@ export class JobShopSimulation {
             const flow = job.end - job.start;
             totalFlowTime += flow;
             
-            // Match with job type due date
             const jtName = job.name;
             const jt = this.jobTypes.find(j => j.name === jtName);
             const dueDate = jt ? jt.dueDate : this.simDuration;
@@ -617,6 +681,7 @@ export class JobShopSimulation {
             valueAddingTime: valueAddTotal.toFixed(2),
             nonValueAddingTime: nonValueAddTotal.toFixed(2),
             machineMetrics: Object.values(machineReport),
+            jobMetrics: formattedJobMetrics,
             ganttLog: this.ganttLog
         };
     }
